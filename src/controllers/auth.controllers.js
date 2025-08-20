@@ -2,8 +2,9 @@ import { User } from "../models/user.models.js";
 import { ApiResponse } from "../utils/api-response.js";
 import { ApiError } from "../utils/api-errors.js";
 import { asyncHandler } from "../utils/async-handler.js";
-import { emailVerificationMailContent, sendEmail } from "../utils/mail.js"
+import { emailVerificationMailContent, sendEmail, forgotPasswordMailContent } from "../utils/mail.js"
 import jwt from 'jsonwebtoken';
+import crypto from "crypto";
 
 // Function to generate Access and Refresh Tokens
 const generateAccessAndRefreshTokens = async (userId) => {
@@ -13,7 +14,7 @@ const generateAccessAndRefreshTokens = async (userId) => {
         const refreshToken = user.generateRefreshToken();
 
         user.refreshToken = refreshToken;
-        await user.save({ validateBeforesave: false })
+        await user.save({ validateBeforeSave: false })
         return { accessToken, refreshToken }
 
     } catch (error) {
@@ -95,6 +96,7 @@ const loginUser = asyncHandler(async (req, res) => {
     if (!user) {
         throw new ApiError(400, "User does not exist");
     }
+
 
     const isPasswordCorrect = await user.isPasswordCorrect(password);
 
@@ -180,7 +182,7 @@ const verifyEmail = asyncHandler(async (req, res) => {
     let hashedToken = crypto
         .createHash("sha256")
         .update(verificationToken)
-        .digest(hex)
+        .digest("hex")
 
     const user = await User.findOne({
         emailVerificationToken: hashedToken,
@@ -192,7 +194,7 @@ const verifyEmail = asyncHandler(async (req, res) => {
     }
 
     user.emailVerificationToken = undefined;
-    user.emailVerificationToken = undefined;
+    user.emailVerificationExpiry = undefined;
 
     user.isEmailVerified = true;
     await user.save({ validateBeforeSave: false });
@@ -206,11 +208,8 @@ const verifyEmail = asyncHandler(async (req, res) => {
                     isEmailVerified: true
                 },
                 "Email is verified"
-
             )
         )
-
-
 })
 
 // Function to Resend Email Verification
@@ -221,7 +220,7 @@ const resendEmailVerification = asyncHandler(async (req, res) => {
         throw new ApiError(404, "User does not exist")
     }
 
-    if (!isEmailVerified) {
+    if (user.isEmailVerified) {
         throw new ApiError(409, "Email already verified")
     }
 
@@ -302,7 +301,7 @@ const refreshAccessToken = asyncHandler(async (req, res) => {
 // Function to Forgot password request
 const forgotPasswordRequest = asyncHandler(async (req, res) => {
     const { email } = req.body;
-    const user = await User.findOne(email);
+    const user = await User.findOne({ email });
 
     if (!user) {
         throw new ApiError(404, "User does not exists");
@@ -340,9 +339,9 @@ const resetPasswordRequest = asyncHandler(async (req, res) => {
     const { newPassword } = req.body;
 
     let hashedToken = crypto
-        .createHashed = ("sha256")
-            .update(resetToken)
-            .digest("hex")
+        .createHash("sha256")
+        .update(resetToken)
+        .digest("hex")
 
     const user = await User.findOne({
         forgotPasswordToken: hashedToken,

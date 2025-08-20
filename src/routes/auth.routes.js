@@ -9,14 +9,14 @@ const router = Router();
 // Unsecure Routes
 router.route("/register").post(userRegisterValidator(), validate, registerUser);
 router.route("/login").post(userLoginValidator(), validate, loginUser);
-router.route("/verify-email/:verificationToken").get(verifyEmail);
 router.route("/refresh-token").post(refreshAccessToken);
+router.route("/verify-email/:verificationToken").get(verifyEmail);
 router.route("/forgot-password").post(userForgotPasswordValidator(), validate, forgotPasswordRequest);
 router.route("/reset-password/:resetToken").post(userResetPasswordValidator(), validate, resetPasswordRequest);
 
 // Secure Routes
 router.route("/logout").post(verifyJWT, logoutUser);
-router.route("/current-user").post(verifyJWT, getCurrentUser);
+router.route("/current-user").get(verifyJWT, getCurrentUser);
 router.route("/change-password").post(verifyJWT, userChangePasswordValidator(), validate, changeCurrentPassword);
 router.route("/resend-email-verification").post(verifyJWT, resendEmailVerification);
 
